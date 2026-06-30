@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "740953369648",
+    "project_id": "glucare-app",
+    "storage_bucket": "glucare-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:740953369648:android:cbb8611ad7f3f1a1cc51f5",
+        "android_client_info": {
+          "package_name": "com.example.glucare_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "740953369648-v5ah471a0r4udneg7iuj1v6dhlc87ltt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.glucare_app",
+            "certificate_hash": "221ee21fb48c4deb27d3394e2669a698a9e64ebf"
+          }
+        },
+        {
+          "client_id": "740953369648-d8no5la6nme2gcddjf387f2ufigpvpj0.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCOP2YAk7WVVmv5lhcNfN0A_mday9E1iro"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "740953369648-d8no5la6nme2gcddjf387f2ufigpvpj0.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "740953369648-pqcbb3ppovec08ni7b6lskg8c9rfhr84.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.glucareApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
