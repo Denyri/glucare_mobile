@@ -1,34 +1,27 @@
 import 'package:flutter/material.dart';
 
 /// Kumpulan warna yang digunakan di seluruh aplikasi GluCare.
-/// Menggantikan deklarasi `const Color mainBlue = ...` yang berulang di setiap file.
+/// Mengadopsi standar Visual Design System terbaru.
 class AppColors {
   AppColors._(); // Tidak bisa diinstansiasi
 
-  /// Warna utama biru GluCare
-  static const Color mainBlue = Color(0xFF007BFF);
+  // Brand Colors (Berdasarkan Design System UI Kit)
+  static const Color primary = Color(0xFF2563EB);    // Primary Blue
+  static const Color teal = Color(0xFF14B8A6);       // Teal (Secondary/Accent)
+  static const Color success = Color(0xFF22C55E);    // Green (Success/Good)
+  static const Color warning = Color(0xFFF59E0B);    // Orange (Warning/Accent)
+  
+  // Background & Surface
+  static const Color background = Color(0xFFF1F5F9); // Light Gray Background
+  static const Color surface = Color(0xFFFFFFFF);    // White Surface
 
-  /// Warna background abu-abu muda
-  static const Color bgGray = Color(0xFFF8F9FA);
+  // Typography Colors (Asumsi berdasarkan standar)
+  static const Color textPrimary = Color(0xFF1F2937);   // Dark Slate
+  static const Color textSecondary = Color(0xFF64748B); // Slate Gray
 
-  /// Background biru sangat muda
-  static const Color bgLightBlue = Color(0xFFF8FAFF);
-
-  /// Background biru muda untuk card
-  static const Color lightBlueBg = Color(0xFFCDE4FF);
-
-  /// Warna background light untuk settings
-  static const Color settingsBg = Color(0xFFF5F9FF);
-
-  /// Warna merah utama (untuk risiko tinggi)
-  static const Color mainRed = Color(0xFFDC3545);
-
-  /// Gradient biru untuk header settings
-  static const Color gradientBlueLight = Color(0xFF66B2FF);
-
-  /// Warna teks gelap utama
-  static const Color textDark = Color(0xFF1A1A2E);
-
-  /// Warna teks medium (abu-abu)
-  static const Color textMedium = Color(0xFF6B7280);
+  // Border & Dividers
+  static const Color border = Color(0xFFE2E8F0);
+  
+  // Additional States
+  static const Color error = Color(0xFFEF4444);      // Red (Danger)
 }
