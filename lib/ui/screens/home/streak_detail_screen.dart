@@ -35,16 +35,16 @@ class _StreakDetailScreenState extends ConsumerState<StreakDetailScreen> {
     final streakHistoryAsync = ref.watch(streakHistoryProvider(_selectedMonth));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAFB),
+      backgroundColor: const Color(0xFFF8F9FB),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Color(0xFF1E3A8A)),
+        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
         title: Text(
           'Detail Streak',
           style: GoogleFonts.poppins(
-            color: const Color(0xFF1E3A8A),
+            color: const Color(0xFF0F172A),
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -245,9 +245,9 @@ class _StreakDetailScreenState extends ConsumerState<StreakDetailScreen> {
                         // ── Legend ─────────────────────────────────────────
                         Row(
                           children: [
-                            _buildLegendColor(const Color(0xFFF97316), 'Checkin'),
+                            _buildLegendColor(const Color(0xFF10B981), 'Checkin'),
                             const SizedBox(width: 16),
-                            _buildLegendColor(const Color(0xFF3B82F6), 'Freeze'),
+                            _buildLegendColor(const Color(0xFF2563EB), 'Freeze'),
                             const SizedBox(width: 16),
                             _buildLegendColor(const Color(0xFFF3F4F6), 'Absen'),
                           ],
@@ -279,7 +279,7 @@ class _StreakDetailScreenState extends ConsumerState<StreakDetailScreen> {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF60A5FA), Color(0xFF2563EB)],
+                        colors: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -496,18 +496,18 @@ class _StreakDetailScreenState extends ConsumerState<StreakDetailScreen> {
     Color textColor;
 
     if (isCheckin) {
-      bg = const Color(0xFFF97316); // Warna oranye (warna api) tanpa logo api
+      bg = const Color(0xFF10B981); // Emerald Green untuk checkin
       textColor = Colors.white;
     } else if (isFreeze) {
-      bg = const Color(0xFF3B82F6); // Warna biru untuk freeze
+      bg = const Color(0xFF2563EB); // Primary Blue untuk freeze
       textColor = Colors.white;
     } else if (isFuture) {
       bg = const Color(0xFFF8FAFC);
       textColor = const Color(0xFFCBD5E1);
     } else {
-      bg = isToday ? const Color(0xFFFEF3C7) : const Color(0xFFF3F4F6);
+      bg = isToday ? const Color(0xFFEFF6FF) : const Color(0xFFF3F4F6);
       textColor = isToday
-          ? const Color(0xFF92400E)
+          ? const Color(0xFF1E40AF)
           : const Color(0xFF9CA3AF);
     }
 
@@ -516,7 +516,7 @@ class _StreakDetailScreenState extends ConsumerState<StreakDetailScreen> {
         color: bg,
         shape: BoxShape.circle,
         border: isToday
-            ? Border.all(color: const Color(0xFFF97316), width: 2)
+            ? Border.all(color: const Color(0xFF2563EB), width: 2)
             : null,
       ),
       child: Center(

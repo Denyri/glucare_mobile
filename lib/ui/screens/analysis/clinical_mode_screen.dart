@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:glucare_app/logic/services/auth_service.dart';
+import 'package:glucare_app/core/widgets/common/app_text_field.dart';
 
 class ClinicalModeScreen extends StatefulWidget {
   final bool isOnboarding;
@@ -167,151 +168,168 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFF8F9FB),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+        leading: Navigator.canPop(context) 
+          ? GestureDetector(
+              onTap: () => Navigator.maybePop(context),
+              child: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1E293B)),
+            ) 
+          : null,
+        title: Text(
+          'Data Klinis (Lab)',
+          style: GoogleFonts.poppins(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF0F172A),
+          ),
+        ),
+      ),
       body: Column(
         children: [
-          _buildHeader(context),
           _buildProgressBar(),
           Expanded(
             child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
+              physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Lengkapi data di bawah ini untuk memulai analisis AI.',
-              style: GoogleFonts.poppins(
-                fontSize: 14,
-                color: Colors.grey[600],
-              ),
-            ),
-            const SizedBox(height: 16),
-            
-            // Tombol Testing Auto-Fill
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ElevatedButton.icon(
-                    onPressed: () => _autoFill('Normal'),
-                    icon: const Icon(Icons.flash_on, size: 16, color: Colors.white),
-                    label: Text('Normal', style: GoogleFonts.poppins(fontSize: 12, color: Colors.white)),
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                  Text(
+                    'Lengkapi hasil pemeriksaan lab Anda untuk mendapatkan analisis AI yang presisi.',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: const Color(0xFF64748B),
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: () => _autoFill('Prediabetes'),
-                    icon: const Icon(Icons.flash_on, size: 16, color: Colors.white),
-                    label: Text('Prediabetes', style: GoogleFonts.poppins(fontSize: 12, color: Colors.white)),
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
+                  const SizedBox(height: 24),
+                  
+                  // Tombol Testing Auto-Fill
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _buildAutoFillChip('Normal', const Color(0xFF10B981)),
+                        const SizedBox(width: 8),
+                        _buildAutoFillChip('Prediabetes', const Color(0xFFF59E0B)),
+                        const SizedBox(width: 8),
+                        _buildAutoFillChip('Diabetes', const Color(0xFFEF4444)),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: () => _autoFill('Diabetes'),
-                    icon: const Icon(Icons.flash_on, size: 16, color: Colors.white),
-                    label: Text('Diabetes', style: GoogleFonts.poppins(fontSize: 12, color: Colors.white)),
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                  const SizedBox(height: 32),
+
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildSectionHeader('Gula Darah'),
+                        _buildMobileInputField('Gula Darah Puasa', _gulaDarahController, 'mg/dL', placeholder: 'Contoh: 95'),
+                        const SizedBox(height: 32),
+
+                        _buildSectionHeader('Data Tubuh'),
+                        Row(
+                          children: [
+                            Expanded(child: _buildMobileInputField('Berat Badan', _beratBadanController, 'kg', placeholder: '65')),
+                            const SizedBox(width: 16),
+                            Expanded(child: _buildMobileInputField('Tinggi', _tinggiBadanController, 'cm', placeholder: '165')),
+                          ],
+                        ),
+                        if (bmiValue != null && bmiLabel != null && bmiWarning != null)
+                          _buildLiveBadge('IMT (BMI): ${bmiValue.toStringAsFixed(1)}', bmiLabel, bmiWarning),
+                        const SizedBox(height: 16),
+                        _buildMobileInputField('Lingkar Pinggang', _lingkarPinggangController, 'cm', placeholder: 'Contoh: 85'),
+                        const SizedBox(height: 32),
+
+                        _buildSectionHeader('Profil Lipid'),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: _buildMobileInputField('Kolesterol HDL', _hdlController, 'mg/dL', placeholder: '55')),
+                            const SizedBox(width: 16),
+                            Expanded(child: _buildMobileInputField('Trigliserida', _trigliseridaController, 'mg/dL', placeholder: '130')),
+                          ],
+                        ),
+                        if (tgHdlValue != null)
+                          _buildLiveBadge('Rasio Trigliserida/HDL', tgHdlValue.toStringAsFixed(2), tgHdlValue >= 3),
+                        const SizedBox(height: 32),
+
+                        _buildSectionHeader('Tekanan Darah'),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: _buildMobileInputField('Sistolik (Atas)', _sistolikController, 'mmHg', placeholder: '120')),
+                            const SizedBox(width: 16),
+                            Expanded(child: _buildMobileInputField('Diastolik (Bawah)', _diastolikController, 'mmHg', placeholder: '80')),
+                          ],
+                        ),
+                        if (mapValue != null)
+                          _buildLiveBadge('Tekanan Darah Rata-rata', '${mapValue.toStringAsFixed(1)} mmHg', mapValue > 100),
+                      ],
+                    ),
                   ),
+                  const SizedBox(height: 40),
+
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: _progress == 1.0 ? () {
+                        Navigator.pushNamed(
+                          context, 
+                          '/analysis-result',
+                          arguments: {
+                            'isLab': true,
+                            'usia': _calculatedAge > 0 ? _calculatedAge : (int.tryParse(_usiaController.text) ?? 0),
+                            'gula_darah_puasa': double.tryParse(_gulaDarahController.text) ?? 0,
+                            'berat_badan': double.tryParse(_beratBadanController.text) ?? 0,
+                            'tinggi_badan': double.tryParse(_tinggiBadanController.text) ?? 0,
+                            'lingkar_pinggang': double.tryParse(_lingkarPinggangController.text) ?? 0,
+                            'hdl': double.tryParse(_hdlController.text) ?? 0,
+                            'trigliserida': double.tryParse(_trigliseridaController.text) ?? 0,
+                            'tekanan_sistolik': double.tryParse(_sistolikController.text) ?? 0,
+                            'tekanan_diastolik': double.tryParse(_diastolikController.text) ?? 0,
+                            'isOnboarding': widget.isOnboarding,
+                          },
+                        );
+                      } : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3B82F6),
+                        disabledBackgroundColor: const Color(0xFFE2E8F0),
+                        foregroundColor: Colors.white,
+                        disabledForegroundColor: const Color(0xFF94A3B8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: Text(
+                        _progress == 1.0 ? 'Analisis Sekarang' : 'Lengkapi Data ($_filledFields/8)',
+                        style: GoogleFonts.poppins(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 40),
                 ],
               ),
-            ),
-            const SizedBox(height: 32),
-
-            _buildSectionHeader('Gula Darah'),
-            _buildMobileInputField('Gula Darah Puasa', _gulaDarahController, 'mg/dL', placeholder: 'Contoh: 95'),
-            const SizedBox(height: 24),
-
-            _buildSectionHeader('Data Tubuh'),
-            Row(
-              children: [
-                Expanded(child: _buildMobileInputField('Berat Badan', _beratBadanController, 'kg', placeholder: '65')),
-                const SizedBox(width: 16),
-                Expanded(child: _buildMobileInputField('Tinggi Badan', _tinggiBadanController, 'cm', placeholder: '165')),
-              ],
-            ),
-            if (bmiValue != null && bmiLabel != null && bmiWarning != null)
-              _buildLiveBadge('IMT (BMI): ${bmiValue.toStringAsFixed(1)}', bmiLabel, bmiWarning),
-            const SizedBox(height: 16),
-            _buildMobileInputField('Lingkar Pinggang', _lingkarPinggangController, 'cm', placeholder: 'Contoh: 85'),
-            const SizedBox(height: 24),
-
-            _buildSectionHeader('Profil Lipid'),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _buildMobileInputField('Kolesterol HDL', _hdlController, 'mg/dL', placeholder: '55')),
-                const SizedBox(width: 16),
-                Expanded(child: _buildMobileInputField('Trigliserida', _trigliseridaController, 'mg/dL', placeholder: '130')),
-              ],
-            ),
-            if (tgHdlValue != null)
-              _buildLiveBadge('Rasio Trigliserida/HDL', tgHdlValue.toStringAsFixed(2), tgHdlValue >= 3),
-            const SizedBox(height: 24),
-
-            _buildSectionHeader('Tekanan Darah'),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: _buildMobileInputField('Sistolik (Atas)', _sistolikController, 'mmHg', placeholder: '120')),
-                const SizedBox(width: 16),
-                Expanded(child: _buildMobileInputField('Diastolik (Bawah)', _diastolikController, 'mmHg', placeholder: '80')),
-              ],
-            ),
-            if (mapValue != null)
-              _buildLiveBadge('Tekanan Darah Rata-rata (MAP)', '${mapValue.toStringAsFixed(1)} mmHg', mapValue > 100),
-            const SizedBox(height: 8),
-            Text(
-              'Tekanan darah rata-rata dihitung otomatis oleh sistem.',
-              style: GoogleFonts.poppins(fontSize: 11, color: Colors.grey[400]),
-            ),
-            const SizedBox(height: 40),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _progress == 1.0 ? () {
-                  Navigator.pushNamed(
-                    context, 
-                    '/analysis-result',
-                    arguments: {
-                      'isLab': true,
-                      'usia': _calculatedAge > 0 ? _calculatedAge : (int.tryParse(_usiaController.text) ?? 0),
-                      'gula_darah_puasa': double.tryParse(_gulaDarahController.text) ?? 0,
-                      'berat_badan': double.tryParse(_beratBadanController.text) ?? 0,
-                      'tinggi_badan': double.tryParse(_tinggiBadanController.text) ?? 0,
-                      'lingkar_pinggang': double.tryParse(_lingkarPinggangController.text) ?? 0,
-                      'hdl': double.tryParse(_hdlController.text) ?? 0,
-                      'trigliserida': double.tryParse(_trigliseridaController.text) ?? 0,
-                      'tekanan_sistolik': double.tryParse(_sistolikController.text) ?? 0,
-                      'tekanan_diastolik': double.tryParse(_diastolikController.text) ?? 0,
-                      'isOnboarding': widget.isOnboarding,
-                    },
-                  );
-                } : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF3B82F6),
-                  disabledBackgroundColor: Colors.grey[300],
-                  foregroundColor: Colors.white,
-                  disabledForegroundColor: Colors.grey[500],
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-                child: Text(
-                  _progress == 1.0 ? 'Analisis Sekarang' : 'Lengkapi Data ($_filledFields/8)',
-                  style: GoogleFonts.poppins(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
             ),
           ),
         ],
@@ -319,78 +337,43 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF1E88E5), Color(0xFF42A5F5)],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
+  Widget _buildAutoFillChip(String title, Color color) {
+    return GestureDetector(
+      onTap: () => _autoFill(title),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
-      ),
-      child: Stack(
-        children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      if (Navigator.canPop(context))
-                        GestureDetector(
-                          onTap: () => Navigator.maybePop(context),
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 16),
-                            padding: const EdgeInsets.all(4),
-                            child: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
-                          ),
-                        ),
-                      Expanded(
-                        child: Text(
-                          'Data Klinis',
-                          style: GoogleFonts.poppins(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Masukkan data untuk analisis AI',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
-                  ),
-                ],
+        child: Row(
+          children: [
+            Icon(Icons.auto_awesome_rounded, size: 14, color: color),
+            const SizedBox(width: 6),
+            Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildProgressBar() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      decoration: const BoxDecoration(
         color: Colors.white,
-        border: Border(bottom: BorderSide(color: Colors.grey[200]!)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(24),
+          bottomRight: Radius.circular(24),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,11 +383,11 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
             children: [
               Text(
                 'Kelengkapan Data',
-                style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.grey[800]),
+                style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF1E293B)),
               ),
               Text(
                 '$_filledFields/8 Terisi',
-                style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold, color: _progress == 1.0 ? Colors.green : const Color(0xFF3B82F6)),
+                style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold, color: _progress == 1.0 ? const Color(0xFF10B981) : const Color(0xFF3B82F6)),
               ),
             ],
           ),
@@ -418,8 +401,8 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
               builder: (context, value, _) {
                 return LinearProgressIndicator(
                   value: value,
-                  backgroundColor: Colors.grey[200],
-                  valueColor: AlwaysStoppedAnimation<Color>(_progress == 1.0 ? Colors.green : const Color(0xFF3B82F6)),
+                  backgroundColor: const Color(0xFFF1F5F9),
+                  valueColor: AlwaysStoppedAnimation<Color>(_progress == 1.0 ? const Color(0xFF10B981) : const Color(0xFF3B82F6)),
                   minHeight: 8,
                 );
               },
@@ -445,58 +428,32 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
   }
 
   Widget _buildMobileInputField(String title, TextEditingController controller, String suffix, {String? placeholder}) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: GoogleFonts.poppins(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: const Color(0xFF475569),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: const Color(0xFF1E293B),
-                  ),
-                  decoration: InputDecoration(
-                    hintText: placeholder,
-                    hintStyle: GoogleFonts.poppins(color: Colors.grey[400], fontSize: 13),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    isDense: true,
-                  ),
-                ),
-              ),
-              if (suffix.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Text(
-                    suffix,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: const Color(0xFF94A3B8),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4.0),
+      child: AppTextField(
+        controller: controller,
+        labelText: title,
+        hintText: placeholder ?? '',
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        suffixIcon: suffix.isNotEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      suffix,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF94A3B8),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
-            ],
-          ),
-        ),
-      ],
+              )
+            : null,
+      ),
     );
   }
 
@@ -505,9 +462,8 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: isWarning ? Colors.orange[50] : Colors.green[50],
-        border: Border.all(color: isWarning ? Colors.orange[200]! : Colors.green[200]!),
-        borderRadius: BorderRadius.circular(12),
+        color: isWarning ? const Color(0xFFFFFBEB) : const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -517,7 +473,8 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
               label,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: Colors.grey[700],
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF475569),
               ),
             ),
           ),
@@ -528,14 +485,14 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: isWarning ? Colors.orange[700] : Colors.green[700],
+                  color: isWarning ? const Color(0xFFD97706) : const Color(0xFF059669),
                 ),
               ),
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: isWarning ? Colors.orange[100] : Colors.green[100],
+                  color: isWarning ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -543,7 +500,7 @@ class _ClinicalModeScreenState extends State<ClinicalModeScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: isWarning ? Colors.orange[800] : Colors.green[800],
+                    color: isWarning ? const Color(0xFFB45309) : const Color(0xFF16A34A),
                   ),
                 ),
               ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:glucare_app/logic/services/plan_service.dart';
-import 'package:glucare_app/ui/screens/home/dashboard_screen.dart';
+import 'package:glucare_app/logic/providers/auth_provider.dart';
 import 'package:glucare_app/ui/screens/progress/tabs/ringkasan_tab.dart';
 import 'package:glucare_app/ui/screens/progress/tabs/grafik_tab.dart';
 import 'package:glucare_app/ui/screens/progress/tabs/evaluasi_ai_tab.dart';
@@ -20,9 +20,11 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: DashboardContent.hasRiskDataNotifier,
-      builder: (context, hasRiskData, child) {
+    final latestAnalysisAsync = ref.watch(latestAnalysisProvider);
+
+    return latestAnalysisAsync.when(
+      data: (analysis) {
+        final hasRiskData = analysis != null;
         if (!hasRiskData) {
           return Scaffold(
             backgroundColor: const Color(0xFFF8F9FB),
@@ -97,108 +99,50 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
 
         return Scaffold(
           backgroundColor: const Color(0xFFF8F9FB),
-          body: Column(
-            children: [
-              _buildHeader(),
-              _buildTabs(),
-              Expanded(
-                child: SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _selectedTabIndex == 0
-                      ? const RingkasanTab()
-                      : _selectedTabIndex == 1
-                          ? const GrafikTab()
-                          : const EvaluasiAITab(),
+          body: SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(),
+                _buildTabs(),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: _selectedTabIndex == 0
+                        ? const RingkasanTab()
+                        : _selectedTabIndex == 1
+                            ? const GrafikTab()
+                            : const EvaluasiAITab(),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
+      loading: () => const Scaffold(
+        backgroundColor: Color(0xFFF8F9FB),
+        body: Center(child: CircularProgressIndicator(color: Color(0xFF3B82F6))),
+      ),
+      error: (err, stack) => const Scaffold(
+        backgroundColor: Color(0xFFF8F9FB),
+        body: Center(child: Text('Gagal memuat data')),
+      ),
     );
   }
 
   Widget _buildHeader() {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      color: const Color(0xFFF8F9FB),
+      child: Row(
         children: [
           Text(
             'Progres & Evaluasi',
             style: GoogleFonts.poppins(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF0F172A),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Pantau intervensi metabolik harianmu',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              color: const Color(0xFF64748B),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Consumer(
-            builder: (context, ref, child) {
-              final planData = ref.watch(planDataProvider).value;
-              final streak = planData != null ? (planData['currentStreak'] ?? 0) : 0;
-              final level = planData != null ? (planData['level'] ?? 1) : 1;
-              final achievements = planData != null ? (planData['achievements'] as List?)?.length ?? 0 : 0;
-
-              return Row(
-                children: [
-                  Expanded(child: _buildHeaderMetricCard(Icons.local_fire_department_rounded, const Color(0xFFF97316), const Color(0xFFFFEDD5), '$streak hari', 'Streak')),
-                  const SizedBox(width: 12),
-                  Expanded(child: _buildHeaderMetricCard(Icons.bolt_rounded, const Color(0xFF3B82F6), const Color(0xFFDBEAFE), '$level', 'Level')),
-                  const SizedBox(width: 12),
-                  Expanded(child: _buildHeaderMetricCard(Icons.workspace_premium_rounded, const Color(0xFF10B981), const Color(0xFFD1FAE5), '$achievements', 'Pencapaian')),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeaderMetricCard(IconData iconData, Color iconColor, Color iconBg, String title, String subtitle) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FB),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: iconBg,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(iconData, color: iconColor, size: 20),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            style: GoogleFonts.poppins(
-              fontSize: 15,
+              fontSize: 20,
               fontWeight: FontWeight.bold,
               color: const Color(0xFF0F172A),
-            ),
-          ),
-          Text(
-            subtitle,
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: const Color(0xFF64748B),
             ),
           ),
         ],
@@ -208,12 +152,12 @@ class _ProgressScreenState extends ConsumerState<ProgressScreen> {
 
   Widget _buildTabs() {
     return Container(
-      color: Colors.white,
+      color: const Color(0xFFF8F9FB),
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: const Color(0xFFF1F5F9), // Light gray/blue container
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(

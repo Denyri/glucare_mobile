@@ -10,47 +10,53 @@ class ProfileContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        centerTitle: false,
-        title: Padding(
-          padding: const EdgeInsets.only(left: 8.0),
-          child: Text(
-            "Profil Saya",
-            style: GoogleFonts.poppins(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF111827),
+      backgroundColor: const Color(0xFFF8F9FB),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              color: const Color(0xFFF8F9FB),
+              child: Row(
+                children: [
+                  Text(
+                    'Profil Saya',
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+            Expanded(
+              child: ValueListenableBuilder<UserData>(
+                valueListenable: UserProvider.userNotifier,
+                builder: (context, userData, child) {
+                  return SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    child: Column(
+                      children: [
+                        _buildHeader(context, userData),
+                        const SizedBox(height: 40),
+                        _buildSectionTitle('Informasi Pribadi'),
+                        const SizedBox(height: 12),
+                        _buildInfoCard(userData),
+                        const SizedBox(height: 32),
+                        _buildSectionTitle('Preferensi & Keamanan'),
+                        const SizedBox(height: 12),
+                        _buildSettingsCard(context),
+                        const SizedBox(height: 40),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
-      ),
-      body: ValueListenableBuilder<UserData>(
-        valueListenable: UserProvider.userNotifier,
-        builder: (context, userData, child) {
-          return SingleChildScrollView(
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                _buildHeader(context, userData),
-                const SizedBox(height: 40),
-                _buildSectionTitle('Informasi Pribadi'),
-                const SizedBox(height: 12),
-                _buildInfoCard(userData),
-                const SizedBox(height: 32),
-                _buildSectionTitle('Preferensi & Keamanan'),
-                const SizedBox(height: 12),
-                _buildSettingsCard(context),
-                const SizedBox(height: 40),
-              ],
-            ),
-          );
-        },
       ),
     );
   }
@@ -207,6 +213,9 @@ class ProfileContent extends StatelessWidget {
         children: [
           _buildActionTile(Icons.history_rounded, 'Riwayat Analisis', () {
             Navigator.pushNamed(context, '/analysis-history');
+          }, showBorder: true),
+          _buildActionTile(Icons.notifications_outlined, 'Riwayat Notifikasi', () {
+            Navigator.pushNamed(context, '/notifications');
           }, showBorder: true),
           _buildActionTile(Icons.settings_outlined, 'Pengaturan Aplikasi', () {
             Navigator.pushNamed(context, '/settings');

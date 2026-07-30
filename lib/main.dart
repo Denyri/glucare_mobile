@@ -31,10 +31,12 @@ import 'package:glucare_app/ui/screens/recommendation/recommendation_onboarding_
 // Intervention Program Intro
 import 'package:glucare_app/ui/screens/program/intervention_program_intro_screen.dart';
 import 'package:glucare_app/ui/screens/program/setup_program_screen.dart';
+import 'package:glucare_app/ui/screens/program/glucose_tracking_screen.dart';
 
 // Profile sub-screens (untuk push dari dalam tab)
 import 'package:glucare_app/ui/screens/profile/edit_profile_screen.dart';
 import 'package:glucare_app/ui/screens/profile/settings/settings_screen.dart';
+import 'package:glucare_app/ui/screens/profile/notification_history_screen.dart';
 
 
 import 'package:google_fonts/google_fonts.dart';
@@ -115,9 +117,11 @@ class GluCareApp extends ConsumerWidget {
            '/recommendation-onboarding': (context) => const RecommendationOnboardingScreen(),
            '/intervention-intro': (context) => const InterventionProgramIntroScreen(),
            '/setup-program': (context) => const SetupProgramScreen(),
+           '/glucose-tracking': (context) => const GlucoseTrackingScreen(),
 
            '/settings': (context) => const SettingsScreen(),
            '/edit-profile': (context) => const EditProfileScreen(),
+           '/notifications': (context) => const NotificationHistoryScreen(),
        },
     );
   }

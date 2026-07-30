@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:glucare_app/ui/screens/progress/phase1_detail_screen.dart';
-import 'package:glucare_app/ui/screens/progress/phase2_detail_screen.dart';
-import 'package:glucare_app/ui/screens/progress/phase3_detail_screen.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:glucare_app/logic/services/plan_service.dart';
 import 'package:glucare_app/logic/services/auth_service.dart';
 import 'package:glucare_app/ui/screens/home/dashboard_screen.dart';
@@ -19,7 +17,7 @@ class _GrafikTabState extends ConsumerState<GrafikTab> {
   final PlanService _planService = PlanService();
   bool _isLoading = true;
   Map<String, dynamic>? _planData;
-  String _selectedFilter = 'all'; // '7d', '30d', 'all'
+  String _selectedFilter = '7d';
 
   @override
   void initState() {
@@ -45,28 +43,86 @@ class _GrafikTabState extends ConsumerState<GrafikTab> {
     }
   }
 
-  List<Map<String, dynamic>> _filterDailyList(List<Map<String, dynamic>> list) {
+  // Mengubah data daily (jam tidur, menit jalan, nutrisi) menjadi format grafik
+  List<FlSpot> _getDailyLineSpots(List<Map<String, dynamic>> dailyList, String key) {
+    if (dailyList.isEmpty) return const [];
+    
+    // Sortir berdasarkan day_index / day
+    final sortedList = List<Map<String, dynamic>>.from(dailyList);
+    sortedList.sort((a, b) => (a['day_index'] ?? a['day'] ?? 0).compareTo(b['day_index'] ?? b['day'] ?? 0));
+
+    // Filter berdasarkan rentang waktu
+    List<Map<String, dynamic>> filteredList = sortedList;
     if (_selectedFilter == '7d') {
-      return list.length > 7 ? list.sublist(list.length - 7) : list;
+      filteredList = sortedList.length > 7 ? sortedList.sublist(sortedList.length - 7) : sortedList;
     } else if (_selectedFilter == '30d') {
-      return list.length > 30 ? list.sublist(list.length - 30) : list;
+      filteredList = sortedList.length > 30 ? sortedList.sublist(sortedList.length - 30) : sortedList;
     }
-    return list;
+
+    return filteredList.map((d) {
+      final x = (d['day_index'] ?? d['day'] ?? 0) as num;
+      final y = (d[key] ?? 0) as num;
+      return FlSpot(x.toDouble(), y.toDouble());
+    }).toList();
   }
 
-  List<Map<String, dynamic>> _filterGlucoseList(List<Map<String, dynamic>> list) {
+  List<BarChartGroupData> _getDailyBarSpots(List<Map<String, dynamic>> dailyList, String key, {bool isBlue = true}) {
+    if (dailyList.isEmpty) return const [];
+    
+    final sortedList = List<Map<String, dynamic>>.from(dailyList);
+    sortedList.sort((a, b) => (a['day_index'] ?? a['day'] ?? 0).compareTo(b['day_index'] ?? b['day'] ?? 0));
+
+    List<Map<String, dynamic>> filteredList = sortedList;
     if (_selectedFilter == '7d') {
-      return list.where((g) {
+      filteredList = sortedList.length > 7 ? sortedList.sublist(sortedList.length - 7) : sortedList;
+    } else if (_selectedFilter == '30d') {
+      filteredList = sortedList.length > 30 ? sortedList.sublist(sortedList.length - 30) : sortedList;
+    }
+
+    return filteredList.map((d) {
+      final x = (d['day_index'] ?? d['day'] ?? 0) as num;
+      final y = (d[key] ?? 0) as num;
+      return BarChartGroupData(
+        x: x.toInt(),
+        barRods: [
+          BarChartRodData(
+            toY: y.toDouble(),
+            color: isBlue ? const Color(0xFF2563EB) : const Color(0xFF10B981),
+            width: 14,
+            borderRadius: BorderRadius.circular(4),
+          )
+        ],
+      );
+    }).toList();
+  }
+
+  // Mengubah data glucose menjadi FlSpot
+  List<FlSpot> _getGlucoseSpots(List<Map<String, dynamic>> glucoseList) {
+    if (glucoseList.isEmpty) return const [];
+    
+    final sortedList = List<Map<String, dynamic>>.from(glucoseList);
+    sortedList.sort((a, b) => (a['day_index'] ?? a['day'] ?? 0).compareTo(b['day_index'] ?? b['day'] ?? 0));
+
+    List<Map<String, dynamic>> filteredList = sortedList;
+    if (_selectedFilter == '7d') {
+      final currentDay = (_planData?['day'] ?? 1) as num;
+      filteredList = sortedList.where((g) {
         final d = (g['day_index'] ?? g['day'] ?? 1) as num;
-        return d >= (_planData?['day'] ?? 1) - 7;
+        return d >= currentDay - 7;
       }).toList();
     } else if (_selectedFilter == '30d') {
-      return list.where((g) {
+      final currentDay = (_planData?['day'] ?? 1) as num;
+      filteredList = sortedList.where((g) {
         final d = (g['day_index'] ?? g['day'] ?? 1) as num;
-        return d >= (_planData?['day'] ?? 1) - 30;
+        return d >= currentDay - 30;
       }).toList();
     }
-    return list;
+
+    return filteredList.map((d) {
+      final x = (d['day_index'] ?? d['day'] ?? 0) as num;
+      final y = (d['glucose_value'] ?? 0) as num;
+      return FlSpot(x.toDouble(), y.toDouble());
+    }).toList();
   }
 
   @override
@@ -91,7 +147,7 @@ class _GrafikTabState extends ConsumerState<GrafikTab> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Aktifkan Program 90 Hari untuk mulai memantau visualisasi progres harian dan tren gula darah Anda di sini.',
+              'Aktifkan Program 90 Hari untuk memantau grafik visual progres Anda di sini.',
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFF64748B), height: 1.5),
             ),
@@ -100,43 +156,87 @@ class _GrafikTabState extends ConsumerState<GrafikTab> {
       );
     }
 
+    // Mengambil data dari backend
     final dailyListAsync = ref.watch(dailyTrackingProvider);
     final glucoseListAsync = ref.watch(glucoseTrackingProvider);
-    final analysisData = DashboardContent.analysisDataNotifier.value;
-    final baselineScore = (analysisData?['score'] as num? ?? 63).toInt();
 
     return Column(
       children: [
-        // Filter Rentang Waktu (7 Hari / 30 Hari / Semua)
         _buildTimeFilterBar(),
         const SizedBox(height: 20),
 
-        // 1. Tren Risiko / Health Score
-        _buildHealthScoreTrendCard(baselineScore),
-        const SizedBox(height: 20),
-
-        // 2. Gula Darah Trend
+        // 1. Gula Darah Chart (Real Database)
         glucoseListAsync.when(
-          data: (glucoseList) => _buildGlucoseTrendCard(_filterGlucoseList(glucoseList)),
-          loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
-          error: (e, st) => const SizedBox(),
+          data: (glucoseList) {
+            final spots = _getGlucoseSpots(glucoseList);
+            return _buildChartCard(
+              title: 'Gula Darah Puasa',
+              subtitle: 'Fluktuasi kadar gula (mg/dL)',
+              icon: Icons.water_drop_rounded,
+              iconBg: const Color(0xFFFEE2E2),
+              iconColor: const Color(0xFFEF4444),
+              chart: _buildLineChart(spots, const Color(0xFFEF4444)),
+              isEmpty: spots.isEmpty,
+            );
+          },
+          loading: () => const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+          error: (_, __) => const SizedBox(),
         ),
-        const SizedBox(height: 20),
 
-        // 3. Berat Badan
-        _buildWeightTrendCard(),
-        const SizedBox(height: 20),
-
-        // 4. Jam Tidur, Menit Jalan Kaki, Skor Nutrisi
+        // 4. Tidur Chart (Bar - Real Database)
         dailyListAsync.when(
-          data: (dailyList) => _buildDailyMetricsTrendCard(_filterDailyList(dailyList)),
-          loading: () => const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator())),
-          error: (e, st) => const SizedBox(),
+          data: (dailyList) {
+            final spots = _getDailyBarSpots(dailyList, 'sleep_hours', isBlue: true);
+            return _buildChartCard(
+              title: 'Durasi Tidur',
+              subtitle: 'Jam tidur harian',
+              icon: Icons.bedtime_rounded,
+              iconBg: const Color(0xFFE0E7FF),
+              iconColor: const Color(0xFF4F46E5),
+              chart: _buildBarChartWidget(spots),
+              isEmpty: spots.isEmpty,
+            );
+          },
+          loading: () => const SizedBox(),
+          error: (_, __) => const SizedBox(),
         ),
-        const SizedBox(height: 20),
 
-        // 5. Insight Korelasi (sesuai spesifikasi prompt)
-        _buildCorrelationInsightCard(),
+        // 5. Jalan Kaki Chart (Bar - Real Database)
+        dailyListAsync.when(
+          data: (dailyList) {
+            final spots = _getDailyBarSpots(dailyList, 'walking_minutes', isBlue: false);
+            return _buildChartCard(
+              title: 'Jalan Kaki',
+              subtitle: 'Menit aktivitas harian',
+              icon: Icons.directions_walk_rounded,
+              iconBg: const Color(0xFFD1FAE5),
+              iconColor: const Color(0xFF10B981),
+              chart: _buildBarChartWidget(spots),
+              isEmpty: spots.isEmpty,
+            );
+          },
+          loading: () => const SizedBox(),
+          error: (_, __) => const SizedBox(),
+        ),
+
+        // 6. Nutrisi Chart (Line - Real Database)
+        dailyListAsync.when(
+          data: (dailyList) {
+            final spots = _getDailyLineSpots(dailyList, 'nutrition_score');
+            return _buildChartCard(
+              title: 'Skor Nutrisi',
+              subtitle: 'Pemenuhan gizi harian',
+              icon: Icons.restaurant_rounded,
+              iconBg: const Color(0xFFFEF3C7),
+              iconColor: const Color(0xFFF59E0B),
+              chart: _buildLineChart(spots, const Color(0xFFF59E0B)),
+              isEmpty: spots.isEmpty,
+            );
+          },
+          loading: () => const SizedBox(),
+          error: (_, __) => const SizedBox(),
+        ),
+
         const SizedBox(height: 40),
       ],
     );
@@ -162,11 +262,7 @@ class _GrafikTabState extends ConsumerState<GrafikTab> {
   Widget _buildFilterTab(String label, String value) {
     final isSelected = _selectedFilter == value;
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedFilter = value;
-        });
-      },
+      onTap: () => setState(() => _selectedFilter = value),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
@@ -190,11 +286,17 @@ class _GrafikTabState extends ConsumerState<GrafikTab> {
     );
   }
 
-  Widget _buildHealthScoreTrendCard(int baselineScore) {
-    final currentDay = (_planData?['day'] as num? ?? 1).toInt();
-    final currentScore = baselineScore > 10 ? baselineScore - 5 : baselineScore; // visualisasi tren perbaikan
-
+  Widget _buildChartCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color iconBg,
+    required Color iconColor,
+    required Widget chart,
+    required bool isEmpty,
+  }) {
     return Container(
+      margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -208,396 +310,92 @@ class _GrafikTabState extends ConsumerState<GrafikTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.favorite_rounded, color: Color(0xFF2563EB), size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Tren Risiko / Health Score', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
-                          Text('Analisis awal vs Evaluasi berjalan', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B))),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD1FAE5),
+                  color: iconBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  '↓ Membaik',
-                  style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF047857)),
-                ),
+                child: Icon(icon, color: iconColor, size: 22),
               ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildScoreComparisonColumn('Analisis Awal', '$baselineScore', 'Hari 1'),
-              const Icon(Icons.arrow_forward_rounded, color: Color(0xFF94A3B8), size: 24),
-              _buildScoreComparisonColumn('Evaluasi Terkini', '$currentScore', 'Hari ke-$currentDay'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildScoreComparisonColumn(String label, String score, String sublabel) {
-    return Column(
-      children: [
-        Text(label, style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF64748B))),
-        const SizedBox(height: 4),
-        Text(score, style: GoogleFonts.poppins(fontSize: 26, fontWeight: FontWeight.w800, color: const Color(0xFF1E293B))),
-        const SizedBox(height: 2),
-        Text(sublabel, style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF2563EB))),
-      ],
-    );
-  }
-
-  Widget _buildGlucoseTrendCard(List<Map<String, dynamic>> glucoseList) {
-    if (glucoseList.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEE2E2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.water_drop_rounded, color: Color(0xFFEF4444), size: 22),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Tren Gula Darah', style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
-                      Text('Input Glucose Tracking (Hari 7/14/30/60/90)', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B))),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Belum ada riwayat pengecekan gula darah di rentang waktu ini. Lakukan pencatatan rutin di tab Program untuk melihat grafik dan penurunan di sini.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF94A3B8), height: 1.5),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final latest = glucoseList.last['glucose_value'] as num? ?? 0;
-    final first = glucoseList.first['glucose_value'] as num? ?? latest;
-    final diff = latest - first;
-    final isImprovement = diff <= 0;
-
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEE2E2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.water_drop_rounded, color: Color(0xFFEF4444), size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Gula Darah Puasa', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
-                          Text('Hari 7 / 14 / 30 / 60 / 90', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B))),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isImprovement ? const Color(0xFFD1FAE5) : const Color(0xFFFEE2E2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  isImprovement ? '${diff.abs()} mg/dL Turun' : '+${diff.abs()} mg/dL Naik',
-                  style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold, color: isImprovement ? const Color(0xFF047857) : const Color(0xFF991B1B)),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Kadar Terkini', style: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFF64748B))),
-              Text('$latest mg/dL', style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w800, color: const Color(0xFF1E293B))),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Divider(color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 8),
-          Text('Riwayat Pengecekan (${glucoseList.length} data)', style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF64748B))),
-          const SizedBox(height: 8),
-          ...glucoseList.reversed.take(4).map((g) {
-            final dayIndex = g['day_index'] ?? g['day'] ?? 1;
-            final val = g['glucose_value'] ?? 0;
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Hari ke-$dayIndex', style: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFF475569))),
-                  Text('$val mg/dL', style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDailyMetricsTrendCard(List<Map<String, dynamic>> dailyList) {
-    double totalSleep = 0;
-    int totalWalk = 0;
-    double totalNutrition = 0;
-    int count = dailyList.length;
-
-    for (var d in dailyList) {
-      totalSleep += (d['sleep_hours'] as num? ?? 0).toDouble();
-      totalWalk += (d['walking_minutes'] as num? ?? 0).toInt();
-      totalNutrition += (d['nutrition_score'] as num? ?? 0).toDouble();
-    }
-
-    final avgSleep = count > 0 ? (totalSleep / count).toStringAsFixed(1) : '0.0';
-    final avgWalk = count > 0 ? (totalWalk / count).toStringAsFixed(0) : '0';
-    final avgNutrition = count > 0 ? (totalNutrition / count).toStringAsFixed(0) : '0';
-
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Tren & Rata-rata Harian',
-                      style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
-                    ),
-                    Text('Jam Tidur • Menit Jalan Kaki • Skor Nutrisi', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B))),
+                    Text(title, style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
+                    Text(subtitle, style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B))),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '$count hari terdata',
-                  style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF2563EB)),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricBox(
-                  icon: Icons.bedtime_rounded,
-                  iconColor: const Color(0xFF2563EB),
-                  bgColor: const Color(0xFFEFF6FF),
-                  label: 'Jam Tidur',
-                  value: '$avgSleep jam',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildMetricBox(
-                  icon: Icons.directions_walk_rounded,
-                  iconColor: const Color(0xFF10B981),
-                  bgColor: const Color(0xFFD1FAE5),
-                  label: 'Menit Jalan',
-                  value: '$avgWalk mnt',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildMetricBox(
-                  icon: Icons.restaurant_rounded,
-                  iconColor: const Color(0xFFF59E0B),
-                  bgColor: const Color(0xFFFEF3C7),
-                  label: 'Skor Nutrisi',
-                  value: avgNutrition,
-                ),
-              ),
-            ],
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 180,
+            child: isEmpty
+                ? Center(
+                    child: Text(
+                      'Belum ada data terekam',
+                      style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 13),
+                    ),
+                  )
+                : chart,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMetricBox({
-    required IconData icon,
-    required Color iconColor,
-    required Color bgColor,
-    required String label,
-    required String value,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bgColor.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: iconColor.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 22, color: iconColor),
-          const SizedBox(height: 10),
-          Text(
-            label,
-            style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF475569)),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCorrelationInsightCard() {
-    final day = (_planData?['day'] as num? ?? 1).toInt();
-    final isDay30Plus = day >= 30;
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFECFDF5), Color(0xFFEFF6FF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  Widget _buildLineChart(List<FlSpot> spots, Color lineColor) {
+    // Hindari crash jika spots cuma 1 (atau kosong) dengan menambahkan dummy fallback line
+    final safeSpots = spots.isEmpty ? [const FlSpot(1, 0), const FlSpot(2, 0)] : (spots.length == 1 ? [spots.first, FlSpot(spots.first.x + 1, spots.first.y)] : spots);
+    
+    return LineChart(
+      LineChartData(
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          horizontalInterval: 20,
+          getDrawingHorizontalLine: (value) => FlLine(color: const Color(0xFFF1F5F9), strokeWidth: 1),
         ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF6EE7B7), width: 1.5),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6, offset: const Offset(0, 2))],
+        titlesData: FlTitlesData(
+          show: true,
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 22,
+              interval: 1,
+              getTitlesWidget: (value, meta) {
+                return Text('H${value.toInt()}', style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 10));
+              },
             ),
-            child: const Icon(Icons.tips_and_updates_rounded, color: Color(0xFF0D9488), size: 26),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Insight Korelasi AI',
-                      style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF047857)),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        isDay30Plus ? 'Korelasi: Kuat' : 'Data Terakumulasi',
-                        style: GoogleFonts.poppins(fontSize: 10, fontWeight: FontWeight.bold, color: const Color(0xFF047857)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  isDay30Plus
-                      ? 'Korelasi Tidur-Gula Darah: Kuat\nSemakin cukup jam tidur dan durasi jalan kaki Anda, semakin stabil gula darah harian serta sensitivitas insulin tubuh.'
-                      : 'Korelasi Tidur & Aktivitas dengan Gula Darah akan dianalisis secara mendetail oleh AI setelah akumulasi data tercapai di Hari ke-30.',
-                  style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF334155), height: 1.5),
-                ),
-              ],
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 28,
+              getTitlesWidget: (value, meta) {
+                return Text(value.toInt().toString(), style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 10));
+              },
+            ),
+          ),
+        ),
+        borderData: FlBorderData(show: false),
+        lineBarsData: [
+          LineChartBarData(
+            spots: safeSpots,
+            isCurved: true,
+            color: lineColor,
+            barWidth: 3,
+            isStrokeCapRound: true,
+            dotData: const FlDotData(show: true),
+            belowBarData: BarAreaData(
+              show: true,
+              color: lineColor.withValues(alpha: 0.1),
             ),
           ),
         ],
@@ -605,72 +403,43 @@ class _GrafikTabState extends ConsumerState<GrafikTab> {
     );
   }
 
-  Widget _buildWeightTrendCard() {
-    final analysisData = DashboardContent.analysisDataNotifier.value;
-    final bmi = analysisData != null ? (analysisData['bmi'] as num?)?.toStringAsFixed(1) ?? '-' : '-';
+  Widget _buildBarChartWidget(List<BarChartGroupData> barGroups) {
+    if (barGroups.isEmpty) return const SizedBox();
 
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF3E8FF),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.monitor_weight_rounded, color: Color(0xFFA855F7), size: 22),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Berat Badan & BMI', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B))),
-                          Text('Berdasarkan Profil Terkini', style: GoogleFonts.poppins(fontSize: 11, color: const Color(0xFF64748B))),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'Statis',
-                  style: GoogleFonts.poppins(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF64748B)),
-                ),
-              ),
-            ],
+    return BarChart(
+      BarChartData(
+        alignment: BarChartAlignment.spaceAround,
+        barTouchData: BarTouchData(enabled: false),
+        titlesData: FlTitlesData(
+          show: true,
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              getTitlesWidget: (double value, TitleMeta meta) {
+                return Text('H${value.toInt()}', style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 10));
+              },
+            ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Skor BMI Saat Ini', style: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFF64748B))),
-              Text(bmi, style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w800, color: const Color(0xFF1E293B))),
-            ],
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 28,
+              getTitlesWidget: (value, meta) {
+                return Text(value.toInt().toString(), style: GoogleFonts.poppins(color: const Color(0xFF94A3B8), fontSize: 10));
+              },
+            ),
           ),
-        ],
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        ),
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          horizontalInterval: 20,
+          getDrawingHorizontalLine: (value) => FlLine(color: const Color(0xFFF1F5F9), strokeWidth: 1),
+        ),
+        borderData: FlBorderData(show: false),
+        barGroups: barGroups,
       ),
     );
   }

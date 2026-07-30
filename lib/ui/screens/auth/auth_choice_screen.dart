@@ -165,37 +165,18 @@ class AuthChoiceScreen extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // ── Tombol Sosial ──
-                  Row(
-                    children: [
-                      // Google
-                      Expanded(
-                        child: _SocialButton(
-                          onPressed: () {
-                            // TODO: Google Sign In
-                          },
-                          icon: SvgPicture.asset(
-                            'assets/images/google_logo.svg',
-                            width: 22,
-                          ),
-                          label: 'Google',
-                        ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: _SocialButton(
+                      onPressed: () {
+                        // TODO: Google Sign In
+                      },
+                      icon: SvgPicture.asset(
+                        'assets/images/google_logo.svg',
+                        width: 22,
                       ),
-                      const SizedBox(width: 16),
-                      // Apple
-                      Expanded(
-                        child: _SocialButton(
-                          onPressed: () {
-                            // TODO: Apple Sign In
-                          },
-                          icon: const Icon(
-                            Icons.apple,
-                            size: 26,
-                            color: Colors.black87,
-                          ),
-                          label: 'Apple',
-                        ),
-                      ),
-                    ],
+                      label: 'Google',
+                    ),
                   ),
 
                   const SizedBox(height: 140), // Ruang untuk gelombang bawah
