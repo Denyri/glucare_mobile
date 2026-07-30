@@ -15,6 +15,16 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
   final List<_Question> _questions = [
     _Question(
+      question: "Berapa kelompok usia Anda?",
+      options: ["< 30 tahun", "30 - 39 tahun", "40 - 49 tahun", "50 - 59 tahun", ">= 60 tahun"],
+      imagePath: "assets/images/kuesioner.png", // fallback image
+    ),
+    _Question(
+      question: "Apa jenis kelamin Anda?",
+      options: ["Laki-laki", "Perempuan"],
+      imagePath: "assets/images/kuesioner.png", // fallback image
+    ),
+    _Question(
       question: "Bagaimana kategori BMI Anda?",
       options: ["Normal", "Overweight", "Obesitas"],
       imagePath: "assets/images/kuesioner/bmi.png",
@@ -30,35 +40,9 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       imagePath: "assets/images/kuesioner/hipertensi.png",
     ),
     _Question(
-      question: "Apakah Anda pernah memiliki riwayat kelebihan berat badan?",
+      question: "Apakah Anda atau keluarga memiliki riwayat kelebihan berat badan/obesitas?",
       options: ["Ya", "Tidak"],
       imagePath: "assets/images/kuesioner/berat badan.png",
-    ),
-    _Question(
-      question: "Berapa jam tidurmu setiap malam?",
-      options: [
-        "Kurang dari 5 jam",
-        "5 - 6 jam",
-        "6 - 7 jam",
-        "7 - 8 jam",
-        "Lebih dari 8 jam"
-      ],
-      imagePath: "assets/images/kuesioner/Tidur.png",
-    ),
-    _Question(
-      question: "Seberapa sering Anda berolahraga?",
-      options: ["Jarang", "Kadang-kadang", "Rutin"],
-      imagePath: "assets/images/kuesioner/lari.png",
-    ),
-    _Question(
-      question: "Bagaimana pola makan Anda?",
-      options: ["Kurang Sehat", "Cukup Sehat", "Sangat Sehat"],
-      imagePath: "assets/images/kuesioner/makan.png",
-    ),
-    _Question(
-      question: "Seberapa sering Anda merasa pusing/stres?",
-      options: ["Jarang", "Kadang-kadang", "Sering"],
-      imagePath: "assets/images/kuesioner/PUSING.png",
     ),
   ];
 
@@ -89,16 +73,27 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
         curve: Curves.easeInOut,
       );
     } else {
-      final bmiText = _questions[0].options[_selectedAnswers[0]];
-      final waistText = _questions[1].options[_selectedAnswers[1]];
-      final hyperText = _questions[2].options[_selectedAnswers[2]];
-      final overweightText = _questions[3].options[_selectedAnswers[3]];
+      final ageText = _questions[0].options[_selectedAnswers[0]];
+      final genderText = _questions[1].options[_selectedAnswers[1]];
+      final bmiText = _questions[2].options[_selectedAnswers[2]];
+      final waistText = _questions[3].options[_selectedAnswers[3]];
+      final hyperText = _questions[4].options[_selectedAnswers[4]];
+      final overweightText = _questions[5].options[_selectedAnswers[5]];
+
+      // Convert age band
+      int ageBand = 0;
+      if (ageText.contains("30 - 39")) ageBand = 1;
+      else if (ageText.contains("40 - 49")) ageBand = 2;
+      else if (ageText.contains("50 - 59")) ageBand = 3;
+      else if (ageText.contains("60")) ageBand = 4;
 
       Navigator.pushNamed(
         context, 
         '/analysis-result',
         arguments: {
           'isKuesioner': true,
+          'age_band': ageBand,
+          'gender': genderText == "Perempuan" ? 0 : 1, // 1 for male, 0 for female typically, depending on API
           'bmi_category': bmiText == "Normal" ? 0 : (bmiText == "Overweight" ? 1 : 2),
           'waist_category': waistText == "Normal" ? 0 : 1,
           'hypertension': hyperText == "Ya" ? 1 : 0,
@@ -111,9 +106,19 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
+    return PopScope(
+      canPop: _currentPage == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _currentPage > 0) {
+          _pageController.previousPage(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+          );
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
         child: Column(
           children: [
             _buildHeader(context),
@@ -134,6 +139,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 

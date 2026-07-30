@@ -93,7 +93,7 @@ class RegisterController extends Notifier<RegisterState> {
           ),
         );
         // Langsung arahkan ke Complete Profile (alur baru)
-        Navigator.pushReplacementNamed(context, '/complete-profile');
+        Navigator.pushNamedAndRemoveUntil(context, '/complete-profile', (route) => false);
       }
     } catch (e) {
       state = state.copyWith(isLoading: false);
@@ -134,9 +134,9 @@ class RegisterController extends Notifier<RegisterState> {
           );
           
           if (gender.isEmpty || birthDate.isEmpty) {
-            Navigator.pushReplacementNamed(context, '/complete-profile');
+            Navigator.pushNamedAndRemoveUntil(context, '/complete-profile', (route) => false);
           } else {
-            Navigator.pushReplacementNamed(context, '/dashboard');
+            Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (route) => false);
           }
         }
       } else {

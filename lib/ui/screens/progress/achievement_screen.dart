@@ -12,17 +12,19 @@ class AchievementScreen extends ConsumerWidget {
     final achievements = planData?['achievements'] as List<dynamic>? ?? [];
 
     final allAchievements = [
-      {'code': 'FIRST_LOGIN', 'title': 'Langkah Pertama', 'desc': 'Memulai perjalanan GluCare', 'icon': Icons.directions_walk_rounded},
-      {'code': 'WEEK_1_STREAK', 'title': 'Konsisten 7 Hari', 'desc': 'Menjaga streak selama 1 minggu', 'icon': Icons.local_fire_department_rounded},
-      {'code': 'WEEK_4_STREAK', 'title': 'Pejuang Sebulan', 'desc': 'Menjaga streak selama 1 bulan', 'icon': Icons.whatshot_rounded},
+      {'code': 'FIRST_STEP', 'title': 'Langkah Pertama', 'desc': 'Melakukan tracking harian pertama', 'icon': Icons.directions_walk_rounded},
+      {'code': 'STREAK_7', 'title': 'Konsisten 7 Hari', 'desc': 'Menjaga streak selama 1 minggu', 'icon': Icons.local_fire_department_rounded},
+      {'code': 'STREAK_14', 'title': 'Konsisten 14 Hari', 'desc': 'Menjaga streak selama 2 minggu', 'icon': Icons.whatshot_rounded},
+      {'code': 'STREAK_30', 'title': 'Pejuang Sebulan', 'desc': 'Menjaga streak selama 1 bulan', 'icon': Icons.workspace_premium_rounded},
+      {'code': 'LEVEL_5', 'title': 'Level 5 Tercapai', 'desc': 'Mencapai Level 5 dari perolehan XP', 'icon': Icons.star_rounded},
+      {'code': 'LEVEL_10', 'title': 'Master Level 10', 'desc': 'Mencapai Level 10 yang prestisius', 'icon': Icons.stars_rounded},
+      {'code': 'GLUCOSE_TRACKER', 'title': 'Pemantau Gula', 'desc': 'Mencatat gula darah pertama kali', 'icon': Icons.bloodtype_rounded},
       {'code': 'PROGRAM_COMPLETED', 'title': 'Lulus 90 Hari', 'desc': 'Menyelesaikan program penuh', 'icon': Icons.emoji_events_rounded},
-      {'code': 'SUGAR_MASTER', 'title': 'Sugar Master', 'desc': 'Gula darah normal selama seminggu', 'icon': Icons.bloodtype_rounded},
-      {'code': 'NIGHT_OWL', 'title': 'Tidur Sempurna', 'desc': 'Tidur di atas 7 jam selama seminggu', 'icon': Icons.bedtime_rounded},
     ];
 
     int unlockedCount = 0;
     for (var ach in allAchievements) {
-      if (achievements.contains(ach['code']) || ach['code'] == 'FIRST_LOGIN') {
+      if (achievements.contains(ach['code'])) {
         unlockedCount++;
       }
     }
@@ -119,7 +121,7 @@ class AchievementScreen extends ConsumerWidget {
               itemCount: allAchievements.length,
               itemBuilder: (context, index) {
                 final ach = allAchievements[index];
-                final isUnlocked = achievements.contains(ach['code']) || ach['code'] == 'FIRST_LOGIN';
+                final isUnlocked = achievements.contains(ach['code']);
                 
                 return Container(
                   padding: const EdgeInsets.all(16),

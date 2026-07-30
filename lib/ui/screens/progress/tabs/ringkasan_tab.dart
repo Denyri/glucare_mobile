@@ -15,20 +15,21 @@ class RingkasanTab extends ConsumerWidget {
     
     final currentDay = (planData?['day'] as num? ?? 1).toInt();
     final streak = (planData?['currentStreak'] as num? ?? 0).toInt();
-    final maxStreak = (planData?['maxStreak'] as num? ?? (streak > 0 ? streak : 23)).toInt();
+    final maxStreak = (planData?['bestStreak'] as num? ?? streak).toInt();
     final level = (planData?['level'] as num? ?? 1).toInt();
     final xp = (planData?['xp'] as num? ?? 0).toInt();
+    final xpToNext = (planData?['xpToNextLevel'] as num? ?? 500).toInt();
     
-    final riskStatus = analysisData?['riskStatus']?.toString() ?? 'Sedang';
-    final score = (analysisData?['score'] as num? ?? 58).toInt();
+    final riskStatus = analysisData?['riskStatus']?.toString() ?? 'Belum Ada';
+    final score = (analysisData?['score'] as num? ?? 0).toInt();
     
     double progressPercent = (currentDay / 90.0) * 100.0;
     if (progressPercent > 100) progressPercent = 100.0;
     final remainingDays = (90 - currentDay).clamp(0, 90);
 
     final achievements = planData?['achievements'] as List<dynamic>? ?? [];
-    final unlockedCount = achievements.isNotEmpty ? achievements.length : 5;
-    final totalBadges = 12;
+    final unlockedCount = achievements.length;
+    final totalBadges = 8;
 
     // Tentukan warna risiko
     Color riskColor;
@@ -131,7 +132,7 @@ class RingkasanTab extends ConsumerWidget {
             Expanded(
               child: _buildSnapshotItem(
                 title: 'Level $level',
-                value: '$xp XP',
+                value: '$xp / $xpToNext XP',
                 icon: Icons.bolt_rounded,
                 color: const Color(0xFFF59E0B),
                 bgColor: const Color(0xFFFEF3C7),
@@ -379,14 +380,14 @@ class RingkasanTab extends ConsumerWidget {
 
   Widget _buildAchievementList(List<dynamic> unlockedCodes) {
     final previewAchievements = [
-      {'code': 'FIRST_LOGIN', 'title': 'Langkah Pertama', 'desc': 'Memulai perjalanan GluCare', 'icon': Icons.directions_walk_rounded},
-      {'code': 'WEEK_1_STREAK', 'title': 'Konsisten 7 Hari', 'desc': 'Menjaga streak selama 1 minggu', 'icon': Icons.local_fire_department_rounded},
+      {'code': 'FIRST_STEP', 'title': 'Langkah Pertama', 'desc': 'Melakukan tracking harian pertama', 'icon': Icons.directions_walk_rounded},
+      {'code': 'STREAK_7', 'title': 'Konsisten 7 Hari', 'desc': 'Menjaga streak selama 1 minggu', 'icon': Icons.local_fire_department_rounded},
       {'code': 'PROGRAM_COMPLETED', 'title': 'Lulus 90 Hari', 'desc': 'Menyelesaikan program penuh', 'icon': Icons.emoji_events_rounded},
     ];
 
     return Column(
       children: previewAchievements.map((ach) {
-        final isUnlocked = unlockedCodes.contains(ach['code']) || ach['code'] == 'FIRST_LOGIN';
+        final isUnlocked = unlockedCodes.contains(ach['code']);
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(16),

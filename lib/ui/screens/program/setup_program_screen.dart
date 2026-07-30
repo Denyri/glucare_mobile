@@ -22,21 +22,24 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
 
   final List<double> _sleepOptions = [6.0, 7.0, 8.0, 9.0];
   final List<int> _walkOptions = [15, 20, 30, 45, 60];
-  final List<Map<String, String>> _nutritionOptions = [
+  final List<Map<String, dynamic>> _nutritionOptions = [
     {
       'title': 'Seimbang',
       'subtitle': 'Kombinasi nutrisi seimbang gizi makro & mikro',
-      'icon': '🥗',
+      'icon': Icons.restaurant_rounded,
+      'color': const Color(0xFF10B981),
     },
     {
       'title': 'Rendah Karbohidrat',
       'subtitle': 'Fokus mengurangi gula & karbohidrat olahan',
-      'icon': '🥩',
+      'icon': Icons.set_meal_rounded,
+      'color': const Color(0xFFEF4444),
     },
     {
       'title': 'Tinggi Serat',
       'subtitle': 'Memperbanyak sayuran utuh & serat glikemik rendah',
-      'icon': '🥦',
+      'icon': Icons.eco_rounded,
+      'color': const Color(0xFFF59E0B),
     },
   ];
 
@@ -76,25 +79,37 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FB),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          'Setup Program 90 Hari',
-          style: GoogleFonts.poppins(color: const Color(0xFF1F2937), fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF1F2937)),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-      ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        child: Column(
+          children: [
+            // Custom Header
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              color: const Color(0xFFF8F9FB),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+                    onPressed: () => Navigator.maybePop(context),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Setup Program 90 Hari',
+                    style: GoogleFonts.poppins(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
               // Header Card
               Container(
                 padding: const EdgeInsets.all(20),
@@ -167,12 +182,16 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
                         margin: EdgeInsets.only(right: hours == _sleepOptions.last ? 0 : 10),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFF2563EB) : Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE5E7EB), width: 1.5),
-                          boxShadow: isSelected
-                              ? [BoxShadow(color: const Color(0xFF2563EB).withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 4))]
-                              : null,
+                          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: isSelected ? const Color(0xFF3B82F6).withValues(alpha: 0.5) : Colors.transparent, width: 1.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.02),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            )
+                          ],
                         ),
                         child: Column(
                           children: [
@@ -181,7 +200,7 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
                               style: GoogleFonts.poppins(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: isSelected ? Colors.white : const Color(0xFF1F2937),
+                                color: isSelected ? const Color(0xFF2563EB) : const Color(0xFF1E293B),
                               ),
                             ),
                           ],
@@ -215,19 +234,23 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
                       duration: const Duration(milliseconds: 200),
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFF10B981) : Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: isSelected ? const Color(0xFF10B981) : const Color(0xFFE5E7EB), width: 1.5),
-                        boxShadow: isSelected
-                            ? [BoxShadow(color: const Color(0xFF10B981).withOpacity(0.2), blurRadius: 8, offset: const Offset(0, 4))]
-                            : null,
+                        color: isSelected ? const Color(0xFFF0FDF4) : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isSelected ? const Color(0xFF10B981).withValues(alpha: 0.5) : Colors.transparent, width: 1.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.02),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          )
+                        ],
                       ),
                       child: Text(
                         '$minutes Menit',
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.white : const Color(0xFF1F2937),
+                          color: isSelected ? const Color(0xFF059669) : const Color(0xFF1E293B),
                         ),
                       ),
                     ),
@@ -248,9 +271,10 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
               ),
               const SizedBox(height: 14),
               ..._nutritionOptions.map((opt) {
-                final title = opt['title']!;
-                final subtitle = opt['subtitle']!;
-                final icon = opt['icon']!;
+                final title = opt['title'] as String;
+                final subtitle = opt['subtitle'] as String;
+                final icon = opt['icon'] as IconData;
+                final iconColor = opt['color'] as Color;
                 final isSelected = _nutritionGoal == title;
 
                 return GestureDetector(
@@ -261,8 +285,15 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: isSelected ? const Color(0xFF2563EB) : const Color(0xFFE5E7EB), width: isSelected ? 2 : 1),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: isSelected ? const Color(0xFF3B82F6).withValues(alpha: 0.5) : Colors.transparent, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.02),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        )
+                      ],
                     ),
                     child: Row(
                       children: [
@@ -273,7 +304,7 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
                             color: isSelected ? Colors.white : const Color(0xFFF9FAFB),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Center(child: Text(icon, style: const TextStyle(fontSize: 22))),
+                          child: Center(child: Icon(icon, color: iconColor, size: 24)),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -346,6 +377,9 @@ class _SetupProgramScreenState extends ConsumerState<SetupProgramScreen> {
           ),
         ),
       ),
+    ],
+  ),
+),
     );
   }
 }

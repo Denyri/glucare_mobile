@@ -7,6 +7,7 @@ import 'package:glucare_app/ui/screens/home/dashboard_screen.dart';
 import 'package:glucare_app/logic/services/auth_service.dart';
 import 'package:glucare_app/logic/providers/auth_provider.dart';
 import 'package:glucare_app/logic/services/notification_service.dart';
+import 'package:glucare_app/logic/services/plan_service.dart';
 import 'package:glucare_app/core/constants/app_colors.dart';
 
 class AnalysisResultScreen extends ConsumerStatefulWidget {
@@ -288,6 +289,12 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
 
     final routeArgs = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
     final args = _pastArgs ?? routeArgs;
+
+    final planDataAsync = ref.watch(planDataProvider);
+    final isEnrolled = planDataAsync.maybeWhen(
+      data: (data) => data != null && data['enrolled'] == true,
+      orElse: () => false,
+    );
     
     int score = _aiScore ?? 0;
     String riskLevel = _riskLevel;
@@ -617,7 +624,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                           const SizedBox(height: 20),
                           _buildSummaryCard(_getStandardFactorsList(isKuesioner, clinicalBreakdown, args, bmi, gulaDarah), insightText),
                           const SizedBox(height: 24),
-                          _buildMockupRecommendationAndCTA(rekomendasiText, score, riskStatus, riskColor, bmi, gulaDarah, args),
+                          _buildMockupRecommendationAndCTA(rekomendasiText, score, riskStatus, riskColor, bmi, gulaDarah, args, isEnrolled),
                           const SizedBox(height: 40),
                         ],
                       ),
@@ -638,32 +645,51 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
     }
     List<Map<String, dynamic>> list = [];
     
-    // 1. Gula Darah Puasa
-    String gdpStatus = 'Normal';
-    if (gulaDarah >= 126) gdpStatus = 'Tinggi';
-    else if (gulaDarah >= 100 || _riskLevel == 'Prediabetes' || _riskLevel == 'medium') gdpStatus = 'Sedang';
-    list.add({'name': 'Gula Darah Puasa', 'status': gdpStatus});
+    // 1. Gula Darah
+    String gdpStatus = 'Terjaga';
+    String gdpValue = 'Normal';
+    if (_riskLevel == 'Tinggi' || _riskLevel == 'high' || gulaDarah >= 126) {
+      gdpStatus = 'Berisiko Tinggi';
+      gdpValue = 'Perlu Perhatian Medis';
+    } else if (_riskLevel == 'Prediabetes' || _riskLevel == 'medium' || gulaDarah >= 100) {
+      gdpStatus = 'Waspada';
+      gdpValue = 'Indikasi Prediabetes';
+    }
+    list.add({'name': 'Potensi Gula Darah', 'status': gdpStatus, 'value': gdpValue});
 
     // 2. Lingkar Pinggang
-    String lpStatus = 'Normal';
+    String lpStatus = 'Aman';
+    String lpValue = 'Ideal';
     final lpVal = (args?['lingkar_pinggang'] as num?)?.toDouble() ?? 85.0;
     final waistCat = args?['waist_category'] as int? ?? 0;
-    if (waistCat == 1 || lpVal > 90 || _riskLevel == 'Tinggi' || _riskLevel == 'high') lpStatus = 'Tinggi';
-    list.add({'name': 'Lingkar Pinggang', 'status': lpStatus});
+    if (waistCat == 1 || lpVal > 90 || _riskLevel == 'Tinggi' || _riskLevel == 'high') {
+      lpStatus = 'Berisiko';
+      lpValue = 'Di Atas Normal';
+    }
+    list.add({'name': 'Kondisi Lingkar Pinggang', 'status': lpStatus, 'value': lpValue});
 
     // 3. BMI (Berat Badan)
-    String bmiStatus = 'Normal';
+    String bmiStatus = 'Ideal';
+    String bmiValue = 'Sehat';
     final bmiCat = args?['bmi_category'] as int? ?? 0;
-    if (bmiCat == 2 || bmi >= 27.5) bmiStatus = 'Tinggi';
-    else if (bmiCat == 1 || bmi >= 23) bmiStatus = 'Overweight';
-    list.add({'name': 'BMI (Berat Badan)', 'status': bmiStatus});
+    if (bmiCat == 2 || bmi >= 27.5) {
+      bmiStatus = 'Obesitas';
+      bmiValue = 'Berlebih Ekstra';
+    } else if (bmiCat == 1 || bmi >= 23) {
+      bmiStatus = 'Overweight';
+      bmiValue = 'Berlebih Ringan';
+    }
+    list.add({'name': 'Postur Tubuh (BMI)', 'status': bmiStatus, 'value': bmiValue});
 
-    // 4. Aktivitas Fisik
-    String actStatus = 'Baik';
-    final olah = args?['olahraga']?.toString().toLowerCase() ?? '';
-    if (olah.contains('jarang') || olah.contains('tidak') || _riskLevel == 'Tinggi' || _riskLevel == 'high') actStatus = 'Rendah';
-    else if (olah.contains('kurang') || _riskLevel == 'Prediabetes') actStatus = 'Sedang';
-    list.add({'name': 'Aktivitas Fisik', 'status': actStatus});
+    // 4. Riwayat / Tekanan Darah
+    String bpStatus = 'Aman';
+    String bpValue = 'Normal';
+    final hyper = args?['hypertension'] as int? ?? 0;
+    if (hyper == 1 || _riskLevel == 'Tinggi') {
+      bpStatus = 'Hipertensi';
+      bpValue = 'Risiko Turunan/Gaya Hidup';
+    }
+    list.add({'name': 'Tekanan Darah', 'status': bpStatus, 'value': bpValue});
 
     return list;
   }
@@ -761,7 +787,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Health Score',
+                      'Skor Kesehatan',
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -778,7 +804,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                           style: GoogleFonts.poppins(
                             fontSize: 52,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF2563EB),
+                            color: pillText,
                             height: 1.0,
                           ),
                         ),
@@ -809,7 +835,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
                 child: SizedBox(
                   height: 100,
                   child: CustomPaint(
-                    painter: _SemiCircleGaugePainter(score / 100.0, const Color(0xFF3B82F6)),
+                    painter: _SemiCircleGaugePainter(score / 100.0, pillText),
                   ),
                 ),
               ),
@@ -819,18 +845,24 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFF0F9FF),
+              color: pillText.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(6),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF3B82F6),
+                  decoration: BoxDecoration(
+                    color: pillText,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 16),
+                  child: Icon(
+                    riskStatus == 'Tinggi' || riskStatus == 'Sedang' 
+                        ? Icons.warning_rounded 
+                        : Icons.check_rounded, 
+                    color: Colors.white, 
+                    size: 16,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1039,67 +1071,13 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
 
             return Column(
               children: [
-                // Row 1
-                Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEFF6FF),
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(icon, color: const Color(0xFF3B82F6), size: 16),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF334155),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                // Row 2
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        valueStr,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF0F172A),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      height: 26,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: pillBg,
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: Text(
-                        status,
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: pillColor,
-                        ),
-                      ),
-                    ),
-                  ],
+                _IndicatorRowItem(
+                  icon: icon,
+                  name: name,
+                  valueStr: valueStr,
+                  status: status,
+                  pillBg: pillBg,
+                  pillColor: pillColor,
                 ),
                 if (idx < indicators.length - 1)
                   const Padding(
@@ -1164,7 +1142,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
     );
   }
 
-  Widget _buildMockupRecommendationAndCTA(String rekomendasiText, int score, String riskStatus, Color riskColor, double bmi, int gulaDarah, Map<String, dynamic>? args) {
+  Widget _buildMockupRecommendationAndCTA(String rekomendasiText, int score, String riskStatus, Color riskColor, double bmi, int gulaDarah, Map<String, dynamic>? args, bool isEnrolled) {
     return Column(
       children: [
         // Tombol 1: Mulai Program 90 Hari
@@ -1172,8 +1150,8 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () {
-              if (args?['isHistoryItem'] == true) {
-                Navigator.pushNamedAndRemoveUntil(context, '/dashboard', (route) => false);
+              if (args?['isHistoryItem'] == true || isEnrolled) {
+                Navigator.pushNamedAndRemoveUntil(context, '/recommendation', (route) => false);
               } else {
                 DashboardContent.hasRiskDataNotifier.value = true;
                 DashboardContent.analysisDataNotifier.value = {
@@ -1195,7 +1173,7 @@ class _AnalysisResultScreenState extends ConsumerState<AnalysisResultScreen> {
               elevation: 0,
             ),
             child: Text(
-              args?['isHistoryItem'] == true ? 'Kembali ke Beranda' : 'Mulai Program 90 Hari',
+              args?['isHistoryItem'] == true || isEnrolled ? 'Ke Halaman Program' : 'Mulai Program 90 Hari',
               style: GoogleFonts.poppins(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
@@ -1355,14 +1333,13 @@ class _AILoadingViewState extends State<_AILoadingView> with TickerProviderState
     'BMI',
     'Rasio TG/HDL',
     'Mean Arterial Pressure (MAP)',
-    'Health Score'
+    'Skor Kesehatan'
   ];
 
   final List<String> _microTexts = [
     'Menghitung BMI...',
     'Menganalisis tekanan darah...',
-    'Membandingkan dengan model AI...',
-    'Menghasilkan Health Score...',
+    'Menghasilkan Skor Kesehatan...',
     'Menyusun rekomendasi...',
   ];
 
@@ -1633,7 +1610,7 @@ class _SemiCircleGaugePainter extends CustomPainter {
 
     // Track
     final trackPaint = Paint()
-      ..color = const Color(0xFFDBEAFE) // Light blue track
+      ..color = activeColor.withValues(alpha: 0.15) // Light tinted track
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
@@ -1642,7 +1619,7 @@ class _SemiCircleGaugePainter extends CustomPainter {
 
     // Progress Arc
     final progressPaint = Paint()
-      ..color = const Color(0xFF3B82F6) // Solid blue
+      ..color = activeColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
@@ -1676,5 +1653,108 @@ class _SemiCircleGaugePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SemiCircleGaugePainter oldDelegate) {
     return oldDelegate.progress != progress || oldDelegate.activeColor != activeColor;
+  }
+}
+
+class _IndicatorRowItem extends StatefulWidget {
+  final IconData icon;
+  final String name;
+  final String valueStr;
+  final String status;
+  final Color pillBg;
+  final Color pillColor;
+
+  const _IndicatorRowItem({
+    required this.icon,
+    required this.name,
+    required this.valueStr,
+    required this.status,
+    required this.pillBg,
+    required this.pillColor,
+  });
+
+  @override
+  State<_IndicatorRowItem> createState() => _IndicatorRowItemState();
+}
+
+class _IndicatorRowItemState extends State<_IndicatorRowItem> {
+  bool _isRevealed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => setState(() => _isRevealed = !_isRevealed),
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFEFF6FF),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(widget.icon, color: const Color(0xFF3B82F6), size: 16),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  widget.name,
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF334155),
+                  ),
+                ),
+              ),
+              Container(
+                height: 24,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: widget.pillBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  widget.status,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: widget.pillColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                _isRevealed ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                color: const Color(0xFF94A3B8),
+                size: 20,
+              ),
+            ],
+          ),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 250),
+            crossFadeState: _isRevealed ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            firstChild: const SizedBox(width: double.infinity, height: 0),
+            secondChild: Padding(
+              padding: const EdgeInsets.only(top: 8, left: 44, right: 28),
+              child: Text(
+                widget.valueStr,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF64748B),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

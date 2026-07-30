@@ -109,7 +109,8 @@ class _EvaluasiAITabState extends ConsumerState<EvaluasiAITab> {
     required int currentDay,
     required Map<String, dynamic>? evalData,
   }) {
-    final isLocked = currentDay < milestoneDay;
+    // SEMENTARA DIBUKA: Tampilkan evaluasi AI untuk testing
+    final isLocked = false; // currentDay < milestoneDay;
 
     if (isLocked) {
       return _buildLockedMilestoneCard(title, milestoneDay, currentDay);
